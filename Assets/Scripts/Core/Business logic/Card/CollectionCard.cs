@@ -1,3 +1,5 @@
+using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,6 +10,7 @@ public class CollectionCard : MonoBehaviour
     [SerializeField] private Image elementSprite;
     [SerializeField] private Image frameSprite;
     [SerializeField] private Side[] sides = new Side[4];
+    [SerializeField] private TMP_Text effectIndicatorText;
     [SerializeField] private Button button;
     [field: SerializeField] public CanvasGroup CanvasGroup { get; set; }
     [field: SerializeField] public CardData CardData { get; set; }
@@ -21,6 +24,7 @@ public class CollectionCard : MonoBehaviour
         cardSprite.sprite = CardData.CardSprite;
         UpdatePowerText(Power.NORMAL);
         elementSprite.sprite = Resources.Load<Sprite>($"Sprites/Elements/{CardData.ElementType}");
+        UpdateEffectIndicator();
         button.onClick.AddListener(() =>
         {
             CollectionController.Instance.UpdateCardInformation(CardData.CardNameKey.GetLocalizedString(), CardData.CardDescriptionKey.GetLocalizedString());
@@ -39,6 +43,40 @@ public class CollectionCard : MonoBehaviour
         {
             this.sides[i].PowerText.text = this.CardData.Power[i].ToString();
             this.sides[i].PowerText.color = GenericAttribute.GetAttribute<CustomColorAttribute>(powerType).HexadecimalToRGBColor();
+        }
+    }
+
+    /// <summary>
+    /// Update the effect indicator text to show if this card has on-play effects.
+    /// </summary>
+    private void UpdateEffectIndicator()
+    {
+        if (effectIndicatorText == null)
+        {
+            return;
+        }
+
+        // Check if card has any effects
+        if (CardData.OnPlayEffects != null && CardData.OnPlayEffects.Count > 0)
+        {
+            // Count non-null effects
+            int effectCount = CardData.OnPlayEffects.Count(effect => effect != null);
+            
+            if (effectCount > 0)
+            {
+                // Show indicator with effect count
+                effectIndicatorText.gameObject.SetActive(true);
+                effectIndicatorText.text = $"+{effectCount}";
+                effectIndicatorText.color = new Color(1f, 0.84f, 0f); // Gold color
+            }
+            else
+            {
+                effectIndicatorText.gameObject.SetActive(false);
+            }
+        }
+        else
+        {
+            effectIndicatorText.gameObject.SetActive(false);
         }
     }
 }

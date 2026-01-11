@@ -41,6 +41,26 @@ public abstract class BaseState
             GameController.Instance.Board.Slots.Where(slot => !slot.Occupied).ToList().ForEach(slot =>
             {
                 cardRanking.Add(new Tuple<Card, Slot, int>(card, slot, card.AttackSimulation(slot)));
+
+                // As tiebreaker, total up the value of exposed sides (1% value per point)
+                // if (cardRanking.Last().Item3 == 0)
+                //{
+                //    int exposedValue = 0;
+                //    List<Slot> adjacentSlots = GameController.Instance.Board(slot);
+                //    adjacentSlots.ForEach(adjacentSlot =>
+                //    {
+                //        if (!adjacentSlot.Occupied)
+                //        {
+                //            Card adjacentCard = GameController.Instance.Board.GetAdjacentCard(slot, adjacentSlot);
+                //            if (adjacentCard != null && adjacentCard.Team != team)
+                //            {
+                //                exposedValue += adjacentCard.CardData.GetSideValue(GameController.Instance.Board.GetRelativePosition(slot, adjacentSlot));
+                //            }
+                //        }
+                //    });
+                //    cardRanking[cardRanking.Count - 1] = new Tuple<Card, Slot, int>(card, slot, exposedValue / 100);
+                //}
+
             });
         });
 

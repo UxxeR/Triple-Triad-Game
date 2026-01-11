@@ -6,8 +6,7 @@ public class TurnUI : MonoBehaviour
 {
     [SerializeField] private Image background;
     [SerializeField] private TMP_Text teamTurn;
-    [SerializeField] private Slider turnTimer;
-    [SerializeField] private TMP_Text turnTimerText;
+    [SerializeField] private TMP_Text energyText;
     [SerializeField] private CanvasGroup TurnCanvasGroup;
     [SerializeField] private CanvasGroup EndCanvasGroup;
 
@@ -18,8 +17,7 @@ public class TurnUI : MonoBehaviour
     {
         TurnController.Instance.OnVisibilityUpdated += UpdateVisibility;
         TurnController.Instance.OnTurnUpdated += UpdateTurnText;
-        TurnController.Instance.OnTimerUpdated += UpdateMaxTurnTimer;
-        TurnController.Instance.OnTimerProgressed += UpdateTurnTimer;
+        TurnController.Instance.OnEnergyUpdated += UpdateEnergyDisplay;
     }
 
     /// <summary>
@@ -49,23 +47,14 @@ public class TurnUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Update the progress of the turn timer.
+    /// Update the energy display.
     /// </summary>
-    /// <param name="turnTimerProgress">The current time.</param>
-    private void UpdateTurnTimer(float turnTimerProgress)
+    /// <param name="currentEnergy">The current energy amount.</param>
+    private void UpdateEnergyDisplay(int currentEnergy)
     {
-        this.turnTimer.value = turnTimerProgress;
-        this.turnTimerText.text = turnTimerProgress.ToString("0.00");
-    }
-
-    /// <summary>
-    /// Update the initial value of the turn timer.
-    /// </summary>
-    /// <param name="maxTurnTimer">The time.</param>
-    private void UpdateMaxTurnTimer(float maxTurnTimer)
-    {
-        this.turnTimer.maxValue = maxTurnTimer;
-        this.turnTimer.value = maxTurnTimer;
-        this.turnTimerText.text = maxTurnTimer.ToString("0.00");
+        if (energyText != null)
+        {
+            energyText.text = $"Energy: {currentEnergy}";
+        }
     }
 }

@@ -18,7 +18,7 @@ public class EnemyTurnState : BaseState
         finished = false;
         calculating = false;
         timeToAction = 0f;
-        turnController.UpdateTimer();
+        turnController.ResetEnergy();
         turnController.TeamTurn = Team.RED;
         MAX_THINKING_TIME = UnityEngine.Random.Range(0.7f, 1.2f);
         turnController.TurnIndicator.transform.position = new Vector3(Mathf.Abs(turnController.TurnIndicator.transform.position.x) * -1,
@@ -41,10 +41,8 @@ public class EnemyTurnState : BaseState
     {
         timeToAction += Time.deltaTime;
         timeToCalculateCardPosition += Time.deltaTime;
-        turnController.TurnTimer -= Time.deltaTime;
-        turnController.UpdateTimerProgress();
 
-        if (timeToCalculateCardPosition > 0.3f)
+        if (timeToCalculateCardPosition > 0.3f && !calculating)
         {
             if (UnityEngine.Random.Range(0f, 1f) < behaviourProbability)
             {
@@ -65,6 +63,13 @@ public class EnemyTurnState : BaseState
             cardSelected.UpdateOrderInLayer(300);
             slotSelected.PlaceCard(cardSelected);
 
+            // AI takes turn instantly - turn ends immediately after placing card
+            // The energy check and turn ending is handled in Slot.PlaceCard via TurnController.ConsumeEnergy
+        }
+        
+        // Check if turn ended after AI plays
+        if (turnController.TurnEnded)
+        {
             if (GameController.Instance.Board.Slots.Any(slot => !slot.Occupied))
             {
                 turnController.ChangeState(new PlayerTurnState());
@@ -75,6 +80,4 @@ public class EnemyTurnState : BaseState
             }
         }
     }
-
-
 }

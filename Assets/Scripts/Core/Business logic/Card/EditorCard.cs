@@ -1,3 +1,5 @@
+using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,6 +10,7 @@ public class EditorCard : MonoBehaviour
     [SerializeField] private Image elementSprite;
     [SerializeField] private Image frameSprite;
     [SerializeField] private Side[] sides = new Side[4];
+    [SerializeField] private TMP_Text effectIndicatorText;
     [SerializeField] private Button button;
     [SerializeField] private bool selected = false;
     private int childPosition = 0;
@@ -23,6 +26,7 @@ public class EditorCard : MonoBehaviour
         cardSprite.sprite = CardData.CardSprite;
         UpdatePowerText(Power.NORMAL);
         elementSprite.sprite = Resources.Load<Sprite>($"Sprites/Elements/{CardData.ElementType}");
+        UpdateEffectIndicator();
         childPosition = transform.GetSiblingIndex();
         button.onClick.AddListener(() =>
         {
@@ -67,5 +71,39 @@ public class EditorCard : MonoBehaviour
         DeckController.Instance.CurrentEditorCardsSelected.Remove(this.CardData.Id);
         this.transform.SetParent(DeckController.Instance.deckCardsContainer, false);
         this.transform.SetSiblingIndex(childPosition);
+    }
+
+    /// <summary>
+    /// Update the effect indicator text to show if this card has on-play effects.
+    /// </summary>
+    private void UpdateEffectIndicator()
+    {
+        if (effectIndicatorText == null)
+        {
+            return;
+        }
+
+        // Check if card has any effects
+        if (CardData.OnPlayEffects != null && CardData.OnPlayEffects.Count > 0)
+        {
+            // Count non-null effects
+            int effectCount = CardData.OnPlayEffects.Count(effect => effect != null);
+            
+            if (effectCount > 0)
+            {
+                // Show indicator with effect count
+                effectIndicatorText.gameObject.SetActive(true);
+                effectIndicatorText.text = $"+{effectCount}";
+                effectIndicatorText.color = new Color(1f, 0.84f, 0f); // Gold color
+            }
+            else
+            {
+                effectIndicatorText.gameObject.SetActive(false);
+            }
+        }
+        else
+        {
+            effectIndicatorText.gameObject.SetActive(false);
+        }
     }
 }

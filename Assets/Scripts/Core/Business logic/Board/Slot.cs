@@ -46,6 +46,16 @@ public class Slot : MonoBehaviour, IDropHandler
             return;
         }
 
+        // Check if player has enough energy to play this card
+        if (!TurnController.Instance.ConsumeEnergy(card.CardData.EnergyCost))
+        {
+            // Not enough energy, return card to starting position
+            card.transform.position = card.startPosition;
+            card.UpdateRaycast(1 << LayerMask.NameToLayer("PlayerCard"));
+            card.UpdateOrderInLayer(-300);
+            return;
+        }
+
         Occupied = true;
         card.Placed = true;
         card.Dragging = false;
@@ -65,8 +75,24 @@ public class Slot : MonoBehaviour, IDropHandler
             }
         }
 
+        // Execute card effects before attack
+        if (card.CardData.OnPlayEffects != null && card.CardData.OnPlayEffects.Count > 0)
+        {
+            foreach (var effect in card.CardData.OnPlayEffects)
+            {
+                if (effect != null)
+                {
+                    effect.Execute(card, this);
+                }
+            }
+        }
+
         card.Attack();
         GameController.Instance.UpdateScore();
-        TurnController.Instance.TurnEnded = true;
+        
+        // Trigger the card played event
+        TurnController.Instance.TriggerCardPlayed(card, this);
+        
+        // Note: TurnEnded is now set by TurnController.ConsumeEnergy when energy < 1
     }
 }

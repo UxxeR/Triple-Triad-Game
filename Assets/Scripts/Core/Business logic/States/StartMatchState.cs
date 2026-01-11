@@ -16,7 +16,6 @@ public class StartMatchState : BaseState
         turnDecided = false;
         turnController.UpdateTurnWindow(new CustomColorAttribute("#131313").HexadecimalToRGBColor(), LocalizationSettings.StringDatabase.GetLocalizedString("Game", "RollingDice"));
         turnController.UpdateTurnVisibility(1f);
-        turnController.UpdateTimer();
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -10,6 +11,7 @@ public class Card : MonoBehaviour, IBeginDragHandler, IEndDragHandler, IDragHand
     [SerializeField] private SpriteRenderer elementSprite;
     [SerializeField] private SpriteRenderer frameSprite;
     [SerializeField] private Side[] sides = new Side[4];
+    [SerializeField] private TMP_Text effectIndicatorText;
     public Vector3 startPosition;
     private Vector3 offsetToMouse;
     private float zDistanceToCamera;
@@ -37,8 +39,9 @@ public class Card : MonoBehaviour, IBeginDragHandler, IEndDragHandler, IDragHand
         OriginalPower = CardData.Power;
         UpdatePowerText(Power.NORMAL);
         UpdateTeam(this.Team);
-        cardSprite.sprite = CardData.CardSprite;
+        background.sprite = CardData.CardSprite;
         elementSprite.sprite = Resources.Load<Sprite>($"Sprites/Elements/{CardData.ElementType}");
+        UpdateEffectIndicator();
     }
 
     /// <summary>
@@ -57,7 +60,11 @@ public class Card : MonoBehaviour, IBeginDragHandler, IEndDragHandler, IDragHand
     public void UpdateTeam(Team team)
     {
         this.Team = team;
-        this.background.color = GenericAttribute.GetAttribute<CustomColorAttribute>(team).HexadecimalToRGBColor();
+        if (frameSprite == null)
+        {
+            return;
+        }
+        this.frameSprite.color = GenericAttribute.GetAttribute<CustomColorAttribute>(team).HexadecimalToRGBColor();
 
         for (int i = 0; i < sides.Length; i++)
         {
@@ -83,6 +90,10 @@ public class Card : MonoBehaviour, IBeginDragHandler, IEndDragHandler, IDragHand
             side.PowerText.GetComponent<MeshRenderer>().sortingOrder += layer;
         }
 
+        if (effectIndicatorText != null)
+        {
+            effectIndicatorText.GetComponent<MeshRenderer>().sortingOrder += layer;
+        }
     }
 
     /// <summary>
@@ -204,6 +215,18 @@ public class Card : MonoBehaviour, IBeginDragHandler, IEndDragHandler, IDragHand
         else if (slot.ElementType != ElementType.NONE && CardData.ElementType != slot.ElementType)
         {
             --simulationPoints;
+        }
+
+        // Simulate card effects before attack (only for main card, not combo)
+        if (!isCombo && CardData.OnPlayEffects != null && CardData.OnPlayEffects.Count > 0)
+        {
+            foreach (var effect in CardData.OnPlayEffects)
+            {
+                if (effect != null)
+                {
+                    simulationPoints += effect.Simulate(this, slot);
+                }
+            }
         }
 
         for (int i = 0; i < sides.Length; i++)
@@ -376,6 +399,40 @@ public class Card : MonoBehaviour, IBeginDragHandler, IEndDragHandler, IDragHand
             UpdateOrderInLayer(-300);
         }
     }
+
+    /// <summary>
+    /// Update the effect indicator text to show if this card has on-play effects.
+    /// </summary>
+    private void UpdateEffectIndicator()
+    {
+        if (effectIndicatorText == null)
+        {
+            return;
+        }
+
+        // Check if card has any effects
+        if (CardData.OnPlayEffects != null && CardData.OnPlayEffects.Count > 0)
+        {
+            // Count non-null effects
+            int effectCount = CardData.OnPlayEffects.Count(effect => effect != null);
+            
+            if (effectCount > 0)
+            {
+                // Show indicator with effect count
+                effectIndicatorText.gameObject.SetActive(true);
+                effectIndicatorText.text = $"+{effectCount}";
+                effectIndicatorText.color = new Color(1f, 0.84f, 0f); // Gold color
+            }
+            else
+            {
+                effectIndicatorText.gameObject.SetActive(false);
+            }
+        }
+        else
+        {
+            effectIndicatorText.gameObject.SetActive(false);
+        }
+    }
 }
 
 public enum Team
@@ -390,3 +447,5 @@ public enum Power
     [CustomColor("#52F113")] INCREASED = 1,
     [CustomColor("#F1141B")] DECREASED = 2
 }
+
+
