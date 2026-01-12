@@ -17,6 +17,10 @@ public class TurnController : MonoBehaviour
     public Action<int> OnEnergyUpdated { get; set; }
     public Action<Card, Slot> OnCardPlayed { get; set; }
 
+    // Turn lifecycle (for persistent effects)
+    public Action<Team> OnTurnStarted { get; set; }
+    public Action<Team> OnTurnEnded { get; set; }
+
     /// <summary>
     /// Update the visibility of the turn UI.
     /// </summary>
@@ -98,6 +102,22 @@ public class TurnController : MonoBehaviour
         }
     }
 
+    public void TriggerTurnStarted()
+    {
+        if (OnTurnStarted != null)
+        {
+            OnTurnStarted(TeamTurn);
+        }
+    }
+
+    public void TriggerTurnEnded()
+    {
+        if (OnTurnEnded != null)
+        {
+            OnTurnEnded(TeamTurn);
+        }
+    }
+
     /// <summary>
     /// First method that will be called when a script is enabled. Only called once.
     /// </summary>
@@ -112,9 +132,18 @@ public class TurnController : MonoBehaviour
     /// <param name="nextState">Next state.</param>
     public void ChangeState(BaseState nextState)
     {
+        // Signal end of the current team's turn before switching.
+        if (currentState != null)
+        {
+            TriggerTurnEnded();
+        }
+
         currentState?.Exit();
         currentState = nextState;
         currentState?.Enter();
+
+        // Signal start of the new team's turn after Enter() has updated TeamTurn.
+        TriggerTurnStarted();
     }
 
     /// <summary>

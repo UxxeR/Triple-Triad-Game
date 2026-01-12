@@ -15,6 +15,23 @@ public class PlayerTurnState : BaseState
                                                                     turnController.TurnIndicator.transform.position.y,
                                                                     turnController.TurnIndicator.transform.position.z);
         GameController.Instance.UpdateRaycastPhysics(1 << LayerMask.NameToLayer("PlayerCard"));
+        
+        // Draw a card at the start of the player's turn (if using HandZone system)
+        DrawPlayerCard();
+    }
+
+    /// <summary>
+    /// Draws a card for the player at the start of their turn.
+    /// </summary>
+    private void DrawPlayerCard()
+    {
+        // Find the player's HandZone and draw a card
+        HandZone handZone = Object.FindObjectOfType<HandZone>();
+        if (handZone != null && !handZone.IsHandFull())
+        {
+            handZone.DrawCard();
+            Debug.Log("PlayerTurnState: Player drew a card.");
+        }
     }
 
     /// <summary>

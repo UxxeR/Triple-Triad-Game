@@ -22,6 +22,7 @@ public class EditorCard : MonoBehaviour
     /// </summary>
     private void Start()
     {
+        // Create a runtime copy to avoid modifying the original ScriptableObject in the editor
         CardData = Instantiate(CardData);
         cardSprite.sprite = CardData.CardSprite;
         UpdatePowerText(Power.NORMAL);

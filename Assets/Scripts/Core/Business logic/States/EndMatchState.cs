@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.Localization.Settings;
+using UnityEngine.SceneManagement;
 
 public class EndMatchState : BaseState
 {
@@ -20,9 +21,11 @@ public class EndMatchState : BaseState
         gameController.UpdateRaycastPhysics(1 << LayerMask.NameToLayer("Nothing"));
         turnController.TurnIndicator.color = new CustomColorAttribute("#00000000").HexadecimalToRGBColor();
 
-        int blueScore = gameController.GameCards.Where(card => card.Team == Team.BLUE).Count();
+        // Count blue cards from both GameCards and any placed cards on the board
+        int blueScore = GetBlueScore();
+        int totalCards = GetTotalCardsInPlay();
 
-        if (blueScore > gameController.GameCards.Count / 2)
+        if (blueScore > totalCards / 2)
         {
             turnController.UpdateTurnWindow(GenericAttribute.GetAttribute<CustomColorAttribute>(Team.BLUE).HexadecimalToRGBColor(), LocalizationSettings.StringDatabase.GetLocalizedString("Game", "BlueWin"));
             string idCardUnlocked = UnlockEnemyCard();
@@ -32,9 +35,8 @@ public class EndMatchState : BaseState
                 Player.Instance.UnlockedIdCards.Add(idCardUnlocked);
                 DataController.Instance.SavePlayerData();
             }
-
         }
-        else if (blueScore < gameController.GameCards.Count / 2)
+        else if (blueScore < totalCards / 2)
         {
             turnController.UpdateTurnWindow(GenericAttribute.GetAttribute<CustomColorAttribute>(Team.RED).HexadecimalToRGBColor(), LocalizationSettings.StringDatabase.GetLocalizedString("Game", "RedWin"));
         }
@@ -46,25 +48,90 @@ public class EndMatchState : BaseState
     }
 
     /// <summary>
+    /// Gets the count of blue team cards on the board.
+    /// </summary>
+    private int GetBlueScore()
+    {
+        int score = gameController.GameCards.Count(card => card.Team == Team.BLUE);
+        
+        // Also count any cards placed on slots that might not be in GameCards (AI cards)
+        foreach (Slot slot in gameController.Board.Slots)
+        {
+            if (slot.Occupied)
+            {
+                Card card = slot.GetComponentInChildren<Card>();
+                if (card != null && card.Team == Team.BLUE && !gameController.GameCards.Contains(card))
+                {
+                    score++;
+                }
+            }
+        }
+        
+        return score;
+    }
+
+    /// <summary>
+    /// Gets the total count of cards in play.
+    /// </summary>
+    private int GetTotalCardsInPlay()
+    {
+        int total = gameController.GameCards.Count;
+        
+        // Count any additional cards on board not in GameCards (AI cards)
+        foreach (Slot slot in gameController.Board.Slots)
+        {
+            if (slot.Occupied)
+            {
+                Card card = slot.GetComponentInChildren<Card>();
+                if (card != null && !gameController.GameCards.Contains(card))
+                {
+                    total++;
+                }
+            }
+        }
+        
+        return total;
+    }
+
+    /// <summary>
     /// Called when a state finish.
     /// </summary>
     public override void Exit()
     {
-        gameController.GameCards.Where(card => card.Placed).ToList().ForEach(card =>
+        // Clean up cards placed on slots
+        foreach (Slot slot in gameController.Board.Slots)
         {
-            Transform cardPosition = GameController.Instance.CardPositions.Where(position =>
-                                                                                position.Team == card.Team
-                                                                                && position.transform.childCount == 0)
-                                                                            .FirstOrDefault().transform;
-            card.CardData.Power = card.OriginalPower;
-            card.UpdatePowerText(Power.NORMAL);
-            card.Placed = false;
-            card.startPosition = cardPosition.transform.position;
-            card.transform.SetParent(cardPosition);
-            card.transform.position = card.startPosition;
-        });
-
-        gameController.Board.Slots.ForEach(slot => slot.Occupied = false);
+            if (slot.Occupied)
+            {
+                Card card = slot.GetComponentInChildren<Card>();
+                if (card != null)
+                {
+                    // If it's from the old GameCards system, reset it
+                    if (gameController.GameCards.Contains(card))
+                    {
+                        Transform cardPosition = gameController.CardPositions.Where(position =>
+                                                                                    position.Team == card.Team
+                                                                                    && position.transform.childCount == 0)
+                                                                              .FirstOrDefault()?.transform;
+                        if (cardPosition != null)
+                        {
+                            card.CardData.Power = card.OriginalPower;
+                            card.UpdatePowerText(Power.NORMAL);
+                            card.Placed = false;
+                            card.startPosition = cardPosition.transform.position;
+                            card.transform.SetParent(cardPosition);
+                            card.transform.position = card.startPosition;
+                        }
+                    }
+                    else
+                    {
+                        // Card was created by AI from hand system, destroy it
+                        Object.Destroy(card.gameObject);
+                    }
+                }
+            }
+            slot.Occupied = false;
+        }
     }
 
     /// <summary>
@@ -79,16 +146,11 @@ public class EndMatchState : BaseState
             turnController.UpdateTurnVisibility(1f);
         }
 
-        if (timeToShow > 4f)
+        // Reload scene from scratch at match end after 3 seconds have passed.
+        if (timeToShow > 3f)
         {
-            if (draw && DataController.Instance.SettingData.SuddenDeathRule)
-            {
-                turnController.ChangeState(new StartMatchState());
-            }
-            else
-            {
-                turnController.UpdateTurnVisibility(1f, true);
-            }
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            return;
         }
     }
 
@@ -98,30 +160,64 @@ public class EndMatchState : BaseState
     /// <returns>The id of the card unlocked.</returns>
     public string UnlockRandomCard()
     {
-
         string cardId = string.Empty;
-        List<CardData> card = CardDatabase.Instance.GetAllElement().Where(card => !Player.Instance.UnlockedIdCards.Contains(card.Id)).ToList();
+        List<CardData> cards = CardDatabase.Instance.GetAllElement()
+            .Where(c => !Player.Instance.UnlockedIdCards.Contains(c.Id)).ToList();
 
-        if (card.Count != 0)
+        if (cards.Count != 0)
         {
-            cardId = card[new System.Random().Next(card.Count)].Id;
+            cardId = cards[new System.Random().Next(cards.Count)].Id;
         }
 
         return cardId;
     }
 
     /// <summary>
-    /// Unlock a random card from the enemy deck that the player have not obtained.
+    /// Unlock a random card from the enemy deck/hand that the player have not obtained.
     /// </summary>
     /// <returns>The id of the card unlocked.</returns>
     public string UnlockEnemyCard()
     {
         string cardId = string.Empty;
-        List<Card> card = GameController.Instance.GameCards.Where(card => card.Team == Team.RED && !Player.Instance.UnlockedIdCards.Contains(card.CardData.Id)).ToList();
+        List<CardData> eligibleCards = new List<CardData>();
 
-        if (card.Count != 0)
+        // Get cards from AI's hand and cards placed on board
+        if (AIController.Instance != null)
         {
-            cardId = card[new System.Random().Next(card.Count)].CardData.Id;
+            eligibleCards.AddRange(AIController.Instance.Hand);
+        }
+        
+        // Also check for any RED team cards currently on the board
+        foreach (Slot slot in gameController.Board.Slots)
+        {
+            if (slot.Occupied)
+            {
+                Card card = slot.GetComponentInChildren<Card>();
+                if (card != null && card.Team == Team.RED && card.CardData != null)
+                {
+                    if (!eligibleCards.Any(c => c.Id == card.CardData.Id))
+                    {
+                        eligibleCards.Add(card.CardData);
+                    }
+                }
+            }
+        }
+        
+        // Fallback to old system if no AI cards found
+        if (eligibleCards.Count == 0)
+        {
+            eligibleCards = gameController.GameCards
+                .Where(card => card.Team == Team.RED)
+                .Select(c => c.CardData)
+                .ToList();
+        }
+
+        // Filter to only cards player doesn't have
+        eligibleCards = eligibleCards.Where(c => c != null && !Player.Instance.UnlockedIdCards.Contains(c.Id)).ToList();
+
+        if (eligibleCards.Count != 0)
+        {
+            cardId = eligibleCards[new System.Random().Next(eligibleCards.Count)].Id;
         }
 
         return cardId;

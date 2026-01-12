@@ -11,6 +11,9 @@ public class DeckComponent : MonoBehaviour
     [Tooltip("The name/identifier for this deck")]
     [SerializeField] private string deckId = "TestDeck";
 
+    [Tooltip("The team this deck belongs to")]
+    [SerializeField] private Team team = Team.BLUE;
+
     [Tooltip("Configure cards directly in the inspector for testing")]
     [SerializeField] private List<CardData> customCards = new List<CardData>();
 
@@ -29,8 +32,12 @@ public class DeckComponent : MonoBehaviour
     [SerializeField] private int remainingCards = 0;
     [SerializeField] private int drawnCards = 0;
 
-    // Singleton instance for easy access
-    public static DeckComponent Instance { get; private set; }
+    // Static references for player and AI decks (team-based access)
+    public static DeckComponent PlayerDeck { get; private set; }
+    public static DeckComponent AIDeck { get; private set; }
+    
+    // Legacy singleton for backward compatibility - returns PlayerDeck
+    public static DeckComponent Instance => PlayerDeck;
 
     // The actual deck instance
     private Deck deck;
@@ -45,21 +52,45 @@ public class DeckComponent : MonoBehaviour
     /// </summary>
     public bool IsInitialized => deck != null;
 
+    /// <summary>
+    /// Gets the team this deck belongs to.
+    /// </summary>
+    public Team Team => team;
+
     private void Awake()
     {
-        // Singleton pattern - corrected logic
-        if (Instance == null)
+        // Register based on team for convenience access
+        if (team == Team.BLUE)
         {
-            Instance = this;
+            if (PlayerDeck == null)
+            {
+                PlayerDeck = this;
+            }
+            else if (PlayerDeck != this)
+            {
+                Debug.LogWarning($"Multiple Player DeckComponents detected! Using first one.");
+            }
         }
-        else
+        else if (team == Team.RED)
         {
-            Debug.LogWarning($"Multiple DeckComponents detected! Destroying duplicate on '{gameObject.name}'.");            
-            Destroy(this);
-            return;
+            if (AIDeck == null)
+            {
+                AIDeck = this;
+            }
+            else if (AIDeck != this)
+            {
+                Debug.LogWarning($"Multiple AI DeckComponents detected! Using first one.");
+            }
         }
 
         InitializeDeck();
+    }
+
+    private void OnDestroy()
+    {
+        // Clean up static references
+        if (PlayerDeck == this) PlayerDeck = null;
+        if (AIDeck == this) AIDeck = null;
     }
 
     private void OnValidate()
@@ -81,7 +112,7 @@ public class DeckComponent : MonoBehaviour
             // Use custom cards configured in inspector
             deck = new Deck();
             deck.Initialize(deckId, customCards);
-            Debug.Log($"DeckComponent '{gameObject.name}': Initialized with {customCards.Count} custom cards.");
+            Debug.Log($"DeckComponent '{gameObject.name}' ({team}): Initialized with {customCards.Count} custom cards.");
         }
         else
         {
@@ -89,11 +120,11 @@ public class DeckComponent : MonoBehaviour
             if (deckDataToLoad != null)
             {
                 deck = new Deck(deckDataToLoad);
-                Debug.Log($"DeckComponent '{gameObject.name}': Loaded from DeckData '{deckDataToLoad.Id}'.");
+                Debug.Log($"DeckComponent '{gameObject.name}' ({team}): Loaded from DeckData '{deckDataToLoad.Id}'.");
             }
             else
             {
-                Debug.LogWarning($"DeckComponent '{gameObject.name}': No DeckData assigned! Creating empty deck.");
+                Debug.LogWarning($"DeckComponent '{gameObject.name}' ({team}): No DeckData assigned! Creating empty deck.");
                 deck = new Deck();
                 deck.Initialize(deckId, new List<CardData>());
             }
@@ -102,7 +133,7 @@ public class DeckComponent : MonoBehaviour
         if (shuffleOnStart && deck != null)
         {
             deck.Shuffle();
-            Debug.Log($"DeckComponent '{gameObject.name}': Deck shuffled.");
+            Debug.Log($"DeckComponent '{gameObject.name}' ({team}): Deck shuffled.");
         }
 
         UpdateRuntimeInfo();
@@ -127,7 +158,7 @@ public class DeckComponent : MonoBehaviour
         {
             deck.Shuffle();
             UpdateRuntimeInfo();
-            Debug.Log($"DeckComponent '{gameObject.name}': Deck shuffled.");
+            Debug.Log($"DeckComponent '{gameObject.name}' ({team}): Deck shuffled.");
         }
     }
 
@@ -139,7 +170,7 @@ public class DeckComponent : MonoBehaviour
     {
         if (deck == null)
         {
-            Debug.LogWarning($"DeckComponent '{gameObject.name}': Deck not initialized!");
+            Debug.LogWarning($"DeckComponent '{gameObject.name}' ({team}): Deck not initialized!");
             return null;
         }
 
@@ -148,7 +179,7 @@ public class DeckComponent : MonoBehaviour
         
         if (drawn != null)
         {
-            Debug.Log($"DeckComponent '{gameObject.name}': Drew card '{drawn.Id}'.");
+            Debug.Log($"DeckComponent '{gameObject.name}' ({team}): Drew card '{drawn.Id}'.");
         }
         
         return drawn;
@@ -161,13 +192,13 @@ public class DeckComponent : MonoBehaviour
     {
         if (deck == null)
         {
-            Debug.LogWarning($"DeckComponent '{gameObject.name}': Deck not initialized!");
+            Debug.LogWarning($"DeckComponent '{gameObject.name}' ({team}): Deck not initialized!");
             return new List<CardData>();
         }
 
         List<CardData> drawn = deck.DrawCards(count);
         UpdateRuntimeInfo();
-        Debug.Log($"DeckComponent '{gameObject.name}': Drew {drawn.Count} cards.");
+        Debug.Log($"DeckComponent '{gameObject.name}' ({team}): Drew {drawn.Count} cards.");
         return drawn;
     }
 
@@ -181,7 +212,7 @@ public class DeckComponent : MonoBehaviour
         {
             deck.Reset();
             UpdateRuntimeInfo();
-            Debug.Log($"DeckComponent '{gameObject.name}': Deck reset.");
+            Debug.Log($"DeckComponent '{gameObject.name}' ({team}): Deck reset.");
         }
     }
 
@@ -207,7 +238,6 @@ public class DeckComponent : MonoBehaviour
     public void RemoveCustomCard(CardData card)
     {
         customCards.Remove(card);
-        // Note: This doesn't remove from the initialized deck, only from the template
         Debug.Log($"Card removed from custom cards. Call ReinitializeDeck() to apply changes.");
     }
 
@@ -218,7 +248,7 @@ public class DeckComponent : MonoBehaviour
     public void ClearCustomCards()
     {
         customCards.Clear();
-        Debug.Log($"DeckComponent '{gameObject.name}': Custom cards cleared.");
+        Debug.Log($"DeckComponent '{gameObject.name}' ({team}): Custom cards cleared.");
     }
 
     /// <summary>
@@ -248,11 +278,11 @@ public class DeckComponent : MonoBehaviour
     {
         if (deck != null)
         {
-            Debug.Log($"DeckComponent '{gameObject.name}':\n{deck.ToString()}");
+            Debug.Log($"DeckComponent '{gameObject.name}' ({team}):\n{deck.ToString()}");
         }
         else
         {
-            Debug.Log($"DeckComponent '{gameObject.name}': Deck not initialized!");
+            Debug.Log($"DeckComponent '{gameObject.name}' ({team}): Deck not initialized!");
         }
     }
 
@@ -288,7 +318,7 @@ public class DeckComponent : MonoBehaviour
         {
             UnityEditor.Handles.Label(
                 transform.position + Vector3.up * 2f,
-                $"{deckId}\n{remainingCards}/{totalCards} cards remaining"
+                $"{deckId} ({team})\n{remainingCards}/{totalCards} cards remaining"
             );
         }
 #endif

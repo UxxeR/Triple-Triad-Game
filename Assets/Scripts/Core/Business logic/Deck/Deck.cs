@@ -113,12 +113,14 @@ public class Deck
 
         foreach (string cardId in deckData.CardIds)
         {
-            CardData cardData = CardDatabase.Instance?.FindElementById(cardId);
+            CardData originalCardData = CardDatabase.Instance?.FindElementById(cardId);
             
-            if (cardData != null)
+            if (originalCardData != null)
             {
-                allCards.Add(cardData);
-                remainingCards.Add(cardData);
+                // Create a runtime copy to avoid modifying the ScriptableObject
+                CardData runtimeCopy = originalCardData.CreateRuntimeCopy();
+                allCards.Add(runtimeCopy);
+                remainingCards.Add(runtimeCopy);
             }
             else
             {
@@ -149,8 +151,13 @@ public class Deck
                 Debug.LogWarning($"Deck '{deckId}' had {cards.Count - validCards.Count} null card references that were removed.");
             }
 
-            allCards.AddRange(validCards);
-            remainingCards.AddRange(validCards);
+            // Create runtime copies of all cards to avoid modifying ScriptableObject assets
+            foreach (var originalCard in validCards)
+            {
+                CardData runtimeCopy = originalCard.CreateRuntimeCopy();
+                allCards.Add(runtimeCopy);
+                remainingCards.Add(runtimeCopy);
+            }
         }
         else
         {

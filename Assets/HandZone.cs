@@ -4,6 +4,9 @@ using UnityEngine.Rendering;
 
 public class HandZone : MonoBehaviour
 {
+    // Singleton instance for easy access from effects
+    public static HandZone Instance { get; private set; }
+
     [Header("Settings")]
     public float cardSpacing = 2.5f; // Distance between card centers
     public float moveSpeed = 15f;    // Lerp speed for smoothing
@@ -17,6 +20,9 @@ public class HandZone : MonoBehaviour
 
     [Header("References")]
     public GameObject cardPrefab;
+    
+    [Tooltip("Optional: Reference to a specific DeckComponent. If null, uses DeckComponent.PlayerDeck")]
+    public DeckComponent deckComponent;
 
     // The authoritative list of cards
     [SerializeField] private List<DraggableCard> cards = new List<DraggableCard>();
@@ -26,6 +32,29 @@ public class HandZone : MonoBehaviour
     private Vector3 originalPosition;
     private float shakeTimeRemaining = 0f;
     private float shakeUpdateTimer = 0f;
+
+    /// <summary>
+    /// Gets the DeckComponent to use for drawing cards.
+    /// </summary>
+    private DeckComponent ActiveDeck => deckComponent != null ? deckComponent : DeckComponent.PlayerDeck;
+
+    /// <summary>
+    /// Gets a read-only list of cards currently in hand.
+    /// </summary>
+    public IReadOnlyList<DraggableCard> Cards => cards;
+
+    private void Awake()
+    {
+        // Set up singleton
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else if (Instance != this)
+        {
+            Debug.LogWarning($"Multiple HandZone instances detected! Using first one.");
+        }
+    }
 
     void Start()
     {
@@ -37,6 +66,15 @@ public class HandZone : MonoBehaviour
         
         // Store the original position for shake effect
         originalPosition = transform.position;
+    }
+
+    private void OnDestroy()
+    {
+        // Clean up singleton reference
+        if (Instance == this)
+        {
+            Instance = null;
+        }
     }
 
     void Update()
@@ -215,11 +253,54 @@ public class HandZone : MonoBehaviour
             return;
         }
 
-        CardData cardData = DeckComponent.Instance.DrawCard();
+        // Use the active deck component
+        if (ActiveDeck == null)
+        {
+            Debug.LogWarning("HandZone: No DeckComponent available to draw from!");
+            return;
+        }
+
+        // DrawCard returns a runtime copy of CardData from the Deck
+        CardData cardData = ActiveDeck.DrawCard();
+        if (cardData == null)
+        {
+            Debug.LogWarning("HandZone: Deck is empty, cannot draw card!");
+            return;
+        }
+        
         GameObject cardObj = Instantiate(cardPrefab, this.transform);
         DraggableCard draggableCard = cardObj.GetComponent<DraggableCard>();
+        // CardData is already a runtime copy, safe to modify
         draggableCard.CardData = cardData;
         AddCard(draggableCard);
+    }
+
+    /// <summary>
+    /// Draw multiple cards at once.
+    /// </summary>
+    /// <param name="count">Number of cards to draw.</param>
+    public void DrawCards(int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            if (IsHandFull()) break;
+            DrawCard();
+        }
+    }
+
+    /// <summary>
+    /// Clears all cards from the hand.
+    /// </summary>
+    public void ClearHand()
+    {
+        foreach (var card in cards)
+        {
+            if (card != null)
+            {
+                Destroy(card.gameObject);
+            }
+        }
+        cards.Clear();
     }
 
     // Helper method to check if hand is full

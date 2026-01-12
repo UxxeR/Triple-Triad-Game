@@ -18,8 +18,25 @@ public class Side : MonoBehaviour
     {
         LayerMask hitLaterMask = 1 << LayerMask.NameToLayer("PlayerCard") | 1 << LayerMask.NameToLayer("EnemyCard");
         hitLaterMask |= 1 << LayerMask.NameToLayer("Wall");
-        RaycastHit2D hit = Physics2D.Raycast(this.transform.position + this.raycastOffset, this.raycastVector, 1f, hitLaterMask);
-        return hit.transform?.gameObject.GetComponent<Card>();
+        
+        Vector3 rayOrigin = this.transform.position + this.raycastOffset;
+        RaycastHit2D hit = Physics2D.Raycast(rayOrigin, this.raycastVector, 1f, hitLaterMask);
+
+        // Debug logging to help diagnose raycast issues
+        if (hit.collider != null)
+        {
+            Card card = hit.transform.gameObject.GetComponent<Card>();
+            if (card == null)
+            {
+                Debug.LogWarning($"Side {sideName} raycast hit object '{hit.transform.gameObject.name}' on layer {LayerMask.LayerToName(hit.transform.gameObject.layer)} but no Card component found!");
+            }
+            return card;
+        } else
+        {
+            Debug.LogWarning($"Side {sideName} raycast did not hit any collider.");
+        }
+
+            return null;
     }
 
     /// <summary>

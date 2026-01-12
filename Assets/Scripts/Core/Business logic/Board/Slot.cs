@@ -1,7 +1,6 @@
 using UnityEngine;
-using UnityEngine.EventSystems;
 
-public class Slot : MonoBehaviour, IDropHandler
+public class Slot : MonoBehaviour
 {
     [Range(0f, 1f)] [SerializeField] private float elementalProbability = 0.3f;
     [SerializeField] private SpriteRenderer elementSprite;
@@ -13,86 +12,110 @@ public class Slot : MonoBehaviour, IDropHandler
     /// </summary>
     private void Awake()
     {
-        if (Random.Range(0f, 1f) < elementalProbability && DataController.Instance.SettingData.ElementalRule)
-        {
-            ElementType = (ElementType)Random.Range(1, System.Enum.GetNames(typeof(ElementType)).Length);
-        }
+        // Disable elemental tiles - all slots are NONE type
+        ElementType = ElementType.NONE;
 
         elementSprite.sprite = Resources.Load<Sprite>($"Sprites/Elements/{ElementType.ToString()}");
     }
 
     /// <summary>
-    /// Called before a drag is ended if the object is above.
-    /// </summary>
-    /// <param name="eventData">The object that is dropped.</param>
-    public void OnDrop(PointerEventData eventData)
-    {
-        if (eventData.pointerDrag != null && !Occupied)
-        {
-            Card card = eventData.pointerDrag.GetComponent<Card>();
-            PlaceCard(card);
-        }
-    }
-
-    /// <summary>
-    /// Place a card in a slot and decrease or decrease his power depending if the element of the slot is the same as the card element.
+    /// Place a card in a slot and adjust its power depending if the element of the slot matches the card element.
     /// The card will attack the adjacent cards and update the score after that.
+    /// This method is used by the AI to place cards - energy is already consumed by the AI logic.
     /// </summary>
-    /// <param name="card">The card that will me placed in the slot.</param>
+    /// <param name="card">The card that will be placed in the slot.</param>
     public void PlaceCard(Card card)
     {
-        if (card.Placed)
-        {
-            return;
-        }
+        Debug.Log($"=== Slot.PlaceCard() CALLED ===");
+        Debug.Log($"  Card: {card?.CardData?.Id ?? "NULL"}");
+        Debug.Log($"  Slot Position: {transform.position}");
+        Debug.Log($"  Card Placed: {card?.Placed}");
+        Debug.Log($"  Slot Occupied: {Occupied}");
 
-        // Check if player has enough energy to play this card
-        if (!TurnController.Instance.ConsumeEnergy(card.CardData.EnergyCost))
+        if (card.Placed || Occupied)
         {
-            // Not enough energy, return card to starting position
-            card.transform.position = card.startPosition;
-            card.UpdateRaycast(1 << LayerMask.NameToLayer("PlayerCard"));
-            card.UpdateOrderInLayer(-300);
+            Debug.LogWarning($"  Cannot place card - Card already placed: {card.Placed}, Slot occupied: {Occupied}");
             return;
+
+            // if spell
+            // -> execute spell effect
         }
 
         Occupied = true;
         card.Placed = true;
-        card.Dragging = false;
-        card.UpdateOrderInLayer(-300);
+        
         card.transform.SetParent(transform);
         card.transform.position = this.transform.position;
 
-        if (!(ElementType == ElementType.NONE))
-        {
-            if (ElementType == card.CardData.ElementType)
-            {
-                card.IncreasePower();
-            }
-            else
-            {
-                card.DecreasePower();
-            }
-        }
+        // Enable card's collider
+        card.GetComponent<Collider2D>().enabled = true;
+
+        // Elemental effects disabled - all slots are ElementType.NONE
+        // No power modifications based on element matching
 
         // Execute card effects before attack
+        Debug.Log($"  Checking for pre-attack effects...");
         if (card.CardData.OnPlayEffects != null && card.CardData.OnPlayEffects.Count > 0)
         {
+            Debug.Log($"  Found {card.CardData.OnPlayEffects.Count} OnPlayEffects");
             foreach (var effect in card.CardData.OnPlayEffects)
             {
                 if (effect != null)
                 {
+                    Debug.Log($"    Executing effect: {effect.GetType().Name}");
+                    card.FlashEffect();
                     effect.Execute(card, this);
                 }
             }
         }
+        else
+        {
+            Debug.Log($"  No pre-attack effects found");
+        }
 
+        Debug.Log($"  Calling card.Attack()...");
         card.Attack();
+        
+        // Execute post-attack effects
+        Debug.Log($"  Checking for post-attack effects...");
+        if (card.CardData.OnPlayEffects != null && card.CardData.OnPlayEffects.Count > 0)
+        {
+            Debug.Log($"  Iterating through {card.CardData.OnPlayEffects.Count} effects for post-attack...");
+            int postAttackCount = 0;
+            foreach (var effect in card.CardData.OnPlayEffects)
+            {
+                if (effect != null)
+                {
+                    Debug.Log($"    Effect: {effect.GetType().Name}, HasPostAttackEffect: {effect.HasPostAttackEffect}");
+                    if (effect.HasPostAttackEffect)
+                    {
+                        postAttackCount++;
+                        Debug.Log($"    ? Executing post-attack effect: {effect.GetType().Name}");
+                        card.FlashEffect();
+                        effect.ExecuteAfterAttack(card, this);
+                    }
+                }
+                else
+                {
+                    Debug.LogWarning($"    Found NULL effect in OnPlayEffects list");
+                }
+            }
+            Debug.Log($"  Total post-attack effects executed: {postAttackCount}");
+        }
+        else
+        {
+            Debug.Log($"  No post-attack effects found (OnPlayEffects is null or empty)");
+        }
+        
+        // Register persistent (triggered) effects
+        Debug.Log($"  Registering persistent effects...");
+        card.RegisterPersistentEffects(this);
+        
         GameController.Instance.UpdateScore();
         
         // Trigger the card played event
         TurnController.Instance.TriggerCardPlayed(card, this);
         
-        // Note: TurnEnded is now set by TurnController.ConsumeEnergy when energy < 1
+        Debug.Log($"=== Slot.PlaceCard() COMPLETE ===");
     }
 }

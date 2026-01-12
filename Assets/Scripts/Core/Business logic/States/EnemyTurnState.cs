@@ -5,10 +5,12 @@ public class EnemyTurnState : BaseState
 {
     private float timeToAction = 0f;
     private float timeToCalculateCardPosition = 0f;
-    private float behaviourProbability = 0.7f;
+    private float behaviourProbability = 1f;
     private float MAX_THINKING_TIME;
     private bool finished = false;
     private bool calculating = false;
+    private bool cardDrawn = false;
+    private bool cardPlayed = false; // Track if card has been played this turn
 
     /// <summary>
     /// Called when a state start.
@@ -17,13 +19,23 @@ public class EnemyTurnState : BaseState
     {
         finished = false;
         calculating = false;
+        cardDrawn = false;
+        cardPlayed = false; // Reset the flag
         timeToAction = 0f;
         turnController.ResetEnergy();
         turnController.TeamTurn = Team.RED;
+        turnController.TurnEnded = false; // Reset turn ended flag
         MAX_THINKING_TIME = UnityEngine.Random.Range(0.7f, 1.2f);
         turnController.TurnIndicator.transform.position = new Vector3(Mathf.Abs(turnController.TurnIndicator.transform.position.x) * -1,
                                                                     turnController.TurnIndicator.transform.position.y,
                                                                     turnController.TurnIndicator.transform.position.z);
+        
+        // Draw cards at the start of AI's turn
+        if (AIController.Instance != null)
+        {
+            AIController.Instance.DrawTurnCards();
+            cardDrawn = true;
+        }
     }
 
     /// <summary>
@@ -31,7 +43,8 @@ public class EnemyTurnState : BaseState
     /// </summary>
     public override void Exit()
     {
-        //Nothing
+        // Card removal now happens before placement in UpdateLogic()
+        // No need to remove it again here
     }
 
     /// <summary>
@@ -42,7 +55,19 @@ public class EnemyTurnState : BaseState
         timeToAction += Time.deltaTime;
         timeToCalculateCardPosition += Time.deltaTime;
 
-        if (timeToCalculateCardPosition > 0.3f && !calculating)
+        // Check if AI has any playable cards
+        bool hasPlayableCards = AIController.Instance != null 
+            ? AIController.Instance.HasPlayableCards(turnController.CurrentEnergy)
+            : GameController.Instance.GameCards.Any(card => !card.Placed && card.Team == Team.RED);
+
+        if (!hasPlayableCards && !cardPlayed)
+        {
+            // AI has no playable cards, skip turn
+            Debug.Log("AI has no playable cards, ending turn.");
+            turnController.TurnEnded = true;
+        }
+
+        if (timeToCalculateCardPosition > 0.3f && !calculating && hasPlayableCards && !cardPlayed)
         {
             if (UnityEngine.Random.Range(0f, 1f) < behaviourProbability)
             {
@@ -58,13 +83,30 @@ public class EnemyTurnState : BaseState
             }
         }
 
-        if (timeToAction >= MAX_THINKING_TIME && finished)
+        // Play the card once the thinking time is over and only if not already played
+        if (timeToAction >= MAX_THINKING_TIME && finished && cardSelected != null && !cardPlayed)
         {
-            cardSelected.UpdateOrderInLayer(300);
+            cardPlayed = true; // Mark as played before placing
+            
+            // Consume energy before placing
+            if (!turnController.ConsumeEnergy(cardDataSelected.EnergyCost))
+            {
+                Debug.LogWarning("AI tried to play a card without enough energy!");
+                turnController.TurnEnded = true;
+                return;
+            }
+            
+            // IMPORTANT: Remove card from AI's hand BEFORE placing it
+            // This prevents the card's own effects from targeting itself (e.g., Sunflower buffing itself)
+            if (AIController.Instance != null && cardDataSelected != null)
+            {
+                AIController.Instance.RemoveCardFromHand(cardDataSelected);
+            }
+            
+            // Use the unified PlaceCard method
             slotSelected.PlaceCard(cardSelected);
-
-            // AI takes turn instantly - turn ends immediately after placing card
-            // The energy check and turn ending is handled in Slot.PlaceCard via TurnController.ConsumeEnergy
+            
+            // Turn end is now handled by ConsumeEnergy when energy < 1
         }
         
         // Check if turn ended after AI plays

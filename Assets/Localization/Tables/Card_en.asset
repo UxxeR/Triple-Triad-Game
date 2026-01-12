@@ -128,6 +128,78 @@ MonoBehaviour:
     m_Localized: Priest
     m_Metadata:
       m_Items: []
+  - m_Id: 458928463833677824
+    m_Localized: Sunflower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458928576694009856
+    m_Localized: 'Turn Start: Boost a random card in your hand twice.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458929110788292608
+    m_Localized: Gardener
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458929161866526720
+    m_Localized: Squirrel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458929440003407872
+    m_Localized: When played, add two Seedlings to your hand.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458929499226980352
+    m_Localized: Snapdragon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458929541790777344
+    m_Localized: 'Turn End: Give all nearby friendly cards +1 power.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458929595695972352
+    m_Localized: Dryad
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458929624666030080
+    m_Localized: When played, transform ALL your Seedlings into Treants.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458929689967149056
+    m_Localized: Seedling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458929721172770816
+    m_Localized: Treant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458929895571931136
+    m_Localized: When played, summon a Seedling in a random adjacent space.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458983143985070080
+    m_Localized: Sapling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458983249836720128
+    m_Localized: Weak plant.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 458983313887936512
+    m_Localized: Huge tree warrior.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 459012625198432256
+    m_Localized: Kudzu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 459036353005305856
+    m_Localized: ' '
+    m_Metadata:
+      m_Items: []
+  - m_Id: 459036246579036160
+    m_Localized: When played, add 3 Treants to your deck.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

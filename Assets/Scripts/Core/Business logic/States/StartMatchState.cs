@@ -5,6 +5,7 @@ public class StartMatchState : BaseState
 {
     private float timeToDecideTurn = 0f;
     private bool turnDecided = false;
+    private bool handsInitialized = false;
 
     /// <summary>
     /// Called when a state start.
@@ -14,8 +15,12 @@ public class StartMatchState : BaseState
         GameController.Instance.UpdateRaycastPhysics(1 << LayerMask.NameToLayer("Nothing"));
         timeToDecideTurn = 0f;
         turnDecided = false;
+        handsInitialized = false;
         turnController.UpdateTurnWindow(new CustomColorAttribute("#131313").HexadecimalToRGBColor(), LocalizationSettings.StringDatabase.GetLocalizedString("Game", "RollingDice"));
         turnController.UpdateTurnVisibility(1f);
+        
+        // Initialize both player's and AI's starting hands
+        InitializeStartingHands();
     }
 
     /// <summary>
@@ -50,6 +55,52 @@ public class StartMatchState : BaseState
             {
                 turnController.ChangeState(new EnemyTurnState());
             }
+        }
+    }
+
+    /// <summary>
+    /// Initialize starting hands for both player and AI.
+    /// </summary>
+    private void InitializeStartingHands()
+    {
+        if (handsInitialized) return;
+        
+        // Initialize AI's deck and draw starting hand
+        if (AIController.Instance != null)
+        {
+            AIController.Instance.ResetForNewMatch();
+            AIController.Instance.DrawStartingHand();
+            Debug.Log($"StartMatchState: AI drew starting hand of {AIController.Instance.HandCount} cards.");
+        }
+        else
+        {
+            Debug.LogWarning("StartMatchState: AIController.Instance is null. AI will use fallback card selection.");
+        }
+        
+        // Initialize player's starting hand (if using HandZone system)
+        InitializePlayerHand();
+        
+        handsInitialized = true;
+    }
+
+    /// <summary>
+    /// Initialize the player's starting hand.
+    /// </summary>
+    private void InitializePlayerHand()
+    {
+        HandZone handZone = Object.FindObjectOfType<HandZone>();
+        if (handZone != null)
+        {
+            // Draw 3 starting cards for the player
+            int startingCards = 3;
+            for (int i = 0; i < startingCards; i++)
+            {
+                if (!handZone.IsHandFull())
+                {
+                    handZone.DrawCard();
+                }
+            }
+            Debug.Log($"StartMatchState: Player drew starting hand of {handZone.GetHandSize()} cards.");
         }
     }
 

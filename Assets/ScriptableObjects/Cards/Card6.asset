@@ -17,7 +17,7 @@ MonoBehaviour:
     m_TableReference:
       m_TableCollectionName: GUID:becb6eae01765084396b3cc7f3505689
     m_TableEntryReference:
-      m_KeyId: 15135153532928
+      m_KeyId: 458929721172770816
       m_Key: 
     m_FallbackState: 0
     m_WaitForCompletion: 0
@@ -26,14 +26,18 @@ MonoBehaviour:
     m_TableReference:
       m_TableCollectionName: GUID:becb6eae01765084396b3cc7f3505689
     m_TableEntryReference:
-      m_KeyId: 15141335937024
+      m_KeyId: 459036353005305856
       m_Key: 
     m_FallbackState: 0
     m_WaitForCompletion: 0
     m_LocalVariables: []
-  <Power>k__BackingField: 06000000070000000500000008000000
-  <CardSprite>k__BackingField: {fileID: 21300000, guid: 022e78427e7e80443a1a3f3ed0cb5456, type: 3}
-  <ElementType>k__BackingField: 6
+  <EnergyCost>k__BackingField: 1
+  <Score>k__BackingField: 3
+  <Power>k__BackingField: 08000000080000000800000008000000
+  <CardSprite>k__BackingField: {fileID: 21300000, guid: 1581d7a4e5268514e9a8576c40a37792, type: 3}
+  <ElementType>k__BackingField: 7
+  <OnPlayEffects>k__BackingField: []
+  <PersistentEffects>k__BackingField: []
   references:
     version: 2
     RefIds: []
