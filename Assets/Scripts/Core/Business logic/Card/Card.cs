@@ -205,6 +205,7 @@ public class Card : MonoBehaviour, IBeginDragHandler, IEndDragHandler, IDragHand
     /// <param name="isCombo">Especify if the attack is from the main card (combo = false) or if the attack is from an adjacent card (combo = true).</param>
     public void Attack(bool isCombo = false)
     {
+        isCombo = false;
         Debug.Log("Attacking from card: " + CardData.CardNameKey + " | Is Combo: " + isCombo);
         int powerIndex = 0;
         bool activeRule = false;
@@ -246,41 +247,6 @@ public class Card : MonoBehaviour, IBeginDragHandler, IEndDragHandler, IDragHand
             }
         }
 
-        if (!isCombo)
-        {
-            //Gets the cards that are affected by same rule
-            sameRuleCards.GroupBy(pair => pair.Value)
-            .Where(group => group.Count() >= 2 && group.Key)
-            .SelectMany(group => group)
-            .ToList()
-            .ForEach(pair =>
-            {
-                activeRule = true;
-
-                if (pair.Key.Team != this.Team)
-                {
-                    pair.Key.UpdateTeam(Team);
-                    pair.Key.Attack(true);
-                }
-            });
-
-            //Gets the cards that are affected by plus rule
-            plusRuleCards.GroupBy(pair => pair.Value)
-            .Where(group => group.Count() >= 2)
-            .SelectMany(group => group)
-            .ToList()
-            .ForEach(pair =>
-            {
-                activeRule = true;
-
-                if (pair.Key.Team != this.Team)
-                {
-                    pair.Key.UpdateTeam(Team);
-                    pair.Key.Attack(true);
-                }
-            });
-        }
-
         capturedCards.ForEach(card =>
         {
             card.UpdateTeam(this.Team);
@@ -299,6 +265,7 @@ public class Card : MonoBehaviour, IBeginDragHandler, IEndDragHandler, IDragHand
     /// <param name="isCombo">Especify if the attack is from the main card (combo = false) or if the attack is from an adjacent card (combo = true).</param>
     public int AttackSimulation(Slot slot, bool isCombo = false)
     {
+        isCombo = false;
         int powerIndex = 0;
         int simulationPoints = 0;
         bool activeRule = false;

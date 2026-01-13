@@ -200,6 +200,14 @@ MonoBehaviour:
     m_Localized: When played, add 3 Treants to your deck.
     m_Metadata:
       m_Items: []
+  - m_Id: 459074640986193920
+    m_Localized: 'Turn End: Deal 1 to ALL nearby cards.'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 459074750809849856
+    m_Localized: When this takes damage, boost all cards in your hand.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

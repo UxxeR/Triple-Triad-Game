@@ -191,19 +191,6 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
 
     public void OnBeginDrag(PointerEventData eventData)
     {
-        // Don't allow dragging if it's not the player's turn
-        if (!CanPlayerAct())
-        {
-            Debug.Log("Cannot drag card: It's not your turn!");
-            return;
-        }
-
-        // Don't allow dragging if not enough energy
-        if (!HasEnoughEnergy())
-        {
-            Debug.Log($"Cannot drag card: Not enough energy! (Need {CardData.EnergyCost}, have {TurnController.Instance.CurrentEnergy})");
-            return;
-        }
 
         IsDragging = true;
         col.enabled = false;
@@ -217,8 +204,6 @@ public class DraggableCard : MonoBehaviour, IBeginDragHandler, IDragHandler, IEn
     public void OnDrag(PointerEventData eventData)
     {
         if (!IsDragging) return;
-
-
 
         Vector3 newPos = GetMouseWorldPos(eventData) + dragOffset;
         transform.position = new Vector3(newPos.x, newPos.y, transform.position.z);
